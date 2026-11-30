@@ -1,0 +1,30 @@
+import type { Health, Portfolio, Stock, Trade, TradeRequest } from './types';
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, init);
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { detail?: string } | null;
+    throw new Error(body?.detail ?? `Request failed with ${response.status}`);
+  }
+  return response.json() as Promise<T>;
+}
+
+export function getHealth(): Promise<Health> {
+  return request<Health>('/api/health');
+}
+
+export function getStocks(): Promise<Stock[]> {
+  return request<{ stocks: Stock[] }>('/api/stocks').then((data) => data.stocks);
+}
+
+export function getPortfolio(): Promise<Portfolio> {
+  return request<Portfolio>('/api/portfolio');
+}
+
+export function postTrade(trade: TradeRequest): Promise<{ trade: Trade; portfolio: Portfolio }> {
+  return request<{ trade: Trade; portfolio: Portfolio }>('/api/trades', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(trade),
+  });
+}
