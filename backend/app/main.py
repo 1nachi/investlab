@@ -29,3 +29,6 @@ def health() -> dict:
 # app.include_router(stocks.router, prefix="/api", tags=["stocks"])
 # app.include_router(portfolio.router, prefix="/api", tags=["portfolio"])
 # app.include_router(trades.router, prefix="/api", tags=["trades"])
+
+from .routers import stocks
+app.include_router(stocks.router, prefix="/api", tags=["stocks"])
