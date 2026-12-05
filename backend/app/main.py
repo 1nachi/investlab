@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .db import get_repository
+from .routers import stocks
 
 app = FastAPI(title="InvestLab API", version="0.1.0")
 
@@ -15,6 +16,8 @@ app.add_middleware(
 
 repository = get_repository()
 
+app.include_router(stocks.router, prefix="/api", tags=["stocks"])
+
 
 @app.get("/api/health")
 def health() -> dict:
@@ -22,13 +25,6 @@ def health() -> dict:
     return repository.health()
 
 
-# Stage 3 feature routers are owned by team members on separate branches.
-# Uncomment the matching lines as each branch is merged:
-#
-# from .routers import portfolio, stocks, trades
-# app.include_router(stocks.router, prefix="/api", tags=["stocks"])
+# Remaining Stage 3 routers are added by their own branches as they merge:
 # app.include_router(portfolio.router, prefix="/api", tags=["portfolio"])
 # app.include_router(trades.router, prefix="/api", tags=["trades"])
-
-from .routers import stocks
-app.include_router(stocks.router, prefix="/api", tags=["stocks"])
