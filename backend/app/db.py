@@ -15,6 +15,7 @@ from __future__ import annotations
 import copy
 import uuid
 from datetime import datetime, timezone
+from functools import lru_cache
 from typing import Any
 
 import httpx
@@ -354,7 +355,13 @@ class SupabaseRepository:
         return {"trade": trade, "portfolio": _portfolio_view(state)}
 
 
+@lru_cache(maxsize=1)
 def get_repository() -> MemoryRepository | SupabaseRepository:
+    """Return one shared repository instance per process.
+
+    The cache matters for demo mode: a new ``MemoryRepository`` would reset the
+    seeded cash/holdings on every request, so trades would not persist.
+    """
     if settings.supabase_url and settings.supabase_key:
         return SupabaseRepository()
     return MemoryRepository()
