@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ApiError, postTrade } from '../api';
+import { postTrade } from '../api';
 import { money, shares as formatShares } from '../lib/format';
 import type { Portfolio, Stock } from '../types';
 
@@ -67,11 +67,7 @@ export function TradeModal({
       onSuccess(result.portfolio);
       onClose();
     } catch (reason: unknown) {
-      if (reason instanceof ApiError && reason.status === 404) {
-        setError(
-          'The trading endpoint is not available yet. It will work once POST /api/trades is merged.',
-        );
-      } else if (reason instanceof Error) {
+      if (reason instanceof Error) {
         setError(reason.message);
       } else {
         setError('Trade failed. Please try again.');

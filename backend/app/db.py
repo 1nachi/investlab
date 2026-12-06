@@ -330,6 +330,7 @@ class SupabaseRepository:
             self._request(
                 "POST",
                 "/holdings",
+                params={"on_conflict": "user_id,symbol"},
                 payload={
                     "user_id": user_id,
                     "symbol": holding["symbol"],
@@ -339,7 +340,7 @@ class SupabaseRepository:
                 prefer="resolution=merge-duplicates",
             )
 
-        self._request(
+        inserted = self._request(
             "POST",
             "/trades",
             payload={
@@ -352,7 +353,11 @@ class SupabaseRepository:
             },
             prefer="return=representation",
         )
-        return {"trade": trade, "portfolio": _portfolio_view(state)}
+        if inserted:
+            # Use the row Supabase actually stored so the id and executed_at in
+            # the response match the database.
+            state["trades"][0] = self._trade_from_row(inserted[0])
+        return {"trade": state["trades"][0], "portfolio": _portfolio_view(state)}
 
 
 @lru_cache(maxsize=1)
