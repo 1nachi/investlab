@@ -1,11 +1,28 @@
 import type { Health, Portfolio, Stock, Trade, TradeRequest } from './types';
 
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, init);
+  let response: Response;
+  try {
+    response = await fetch(path, init);
+  } catch {
+    throw new ApiError('Cannot reach the API. Is the backend running?', 0);
+  }
+
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { detail?: string } | null;
-    throw new Error(body?.detail ?? `Request failed with ${response.status}`);
+    throw new ApiError(body?.detail ?? `Request failed with ${response.status}`, response.status);
   }
+
   return response.json() as Promise<T>;
 }
 
