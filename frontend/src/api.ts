@@ -19,8 +19,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { detail?: string } | null;
-    throw new ApiError(body?.detail ?? `Request failed with ${response.status}`, response.status);
+    const body = (await response.json().catch(() => null)) as {
+      detail?: string | { msg?: string }[];
+    } | null;
+    const detail =
+      typeof body?.detail === 'string'
+        ? body.detail
+        : body?.detail?.map((item) => item.msg ?? 'Invalid request').join('; ');
+    throw new ApiError(detail ?? `Request failed with ${response.status}`, response.status);
   }
 
   return response.json() as Promise<T>;

@@ -67,8 +67,20 @@ Gemini AI and Finnhub market data are intentionally deferred to later sprints. T
 | GET | `/api/health` | Infrastructure and DB connectivity check | shared |
 | GET | `/api/stocks` | List stocks from the database | Akiva |
 | GET | `/api/portfolio` | Portfolio summary, holdings and recent trades | Avinoam |
-| POST | `/api/trades` | Buy/sell shares, updating cash and holdings | Yehouda |
+| POST | `/api/trades` | Buy/sell shares, updating cash and holdings | Nachman (covering Yehouda) |
 | UI | initial screen | Market table, portfolio summary, trade modal | Nachman |
+
+### POST /api/trades
+
+Request:
+
+```json
+{ "type": "BUY", "symbol": "AAPL", "shares": 2 }
+```
+
+`type` must be `BUY` or `SELL`, `symbol` is a 1–10 letter ticker (case-insensitive), and `shares` must be a positive number up to 1,000,000. A successful trade returns `201 Created` with the new `trade` and the recalculated `portfolio`, which is the same shape as `GET /api/portfolio`.
+
+Invalid input, unknown or inactive symbols, insufficient cash, and insufficient shares return `400` with a readable `detail`. Database failures return `502` or `503`.
 
 ## Team and roles
 
@@ -82,8 +94,9 @@ Stage 3 task branches (created from `main`):
 |---|---|
 | `nachman/initial-screen` | Build the initial screen and wire it to the API |
 | `akiva/get-stocks` | Implement `GET /api/stocks` |
-| `yehouda/post-trades` | Implement `POST /api/trades` |
+| `yehouda/post-trades` | Originally assigned `POST /api/trades`; superseded by `nachman/post-trades` while Yehouda is unavailable |
 | `avinoam/portfolio-schema` | Implement `GET /api/portfolio`; own schema and seed data |
+| `nachman/post-trades` | Implement `POST /api/trades` (temporary cover for Yehouda) |
 
 Each branch contains a `HANDOFF.md` with acceptance criteria. Members implement their own task, commit from their own GitHub account, and open their own pull request.
 
