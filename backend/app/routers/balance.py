@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException
 
 from ..config import settings
 from ..db import get_repository
+from ..seed import STARTING_CASH
 
 router = APIRouter()
 
@@ -68,3 +69,26 @@ def get_max_buy(symbol: str) -> dict:
         "cash": cash,
         "maxShares": math.floor(cash / price + 1e-9) if price > 0 else 0,
     }
+
+
+@router.get("/balance/starting")
+def get_starting_budget() -> dict:
+    """Every new investor starts with exactly this many virtual dollars (AB#90)."""
+    return {"startingCash": STARTING_CASH, "currency": "USD", "virtual": True}
+
+
+@router.post("/balance/reset")
+def reset_balance() -> dict:
+    """Start the simulation over: cash back to the starting budget, no holdings or trades."""
+    try:
+        portfolio = get_repository().reset_portfolio(settings.demo_user_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Database returned an error ({exc.response.status_code})",
+        ) from exc
+    except httpx.RequestError as exc:
+        raise HTTPException(status_code=503, detail="Database is unreachable") from exc
+    return {"message": "Your simulation was reset to the starting budget.", "portfolio": portfolio}
