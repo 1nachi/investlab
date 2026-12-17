@@ -35,6 +35,10 @@ export interface Portfolio {
   cash: number;
   startingCash: number;
   holdings: Holding[];
+  investedValue: number;
+  costBasis: number;
+  unrealizedPl: number;
+  unrealizedPlPercent: number;
   totalValue: number;
   totalReturn: number;
   totalReturnPercent: number;
