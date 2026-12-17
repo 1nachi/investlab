@@ -27,7 +27,15 @@ export interface Trade {
   shares: number;
   price: number;
   total: number;
+  realizedPl?: number | null;
   executedAt: string;
+}
+
+export interface AllocationSlice {
+  label: string;
+  name: string;
+  value: number;
+  percent: number;
 }
 
 export interface Portfolio {
@@ -40,6 +48,7 @@ export interface Portfolio {
   unrealizedPl: number;
   unrealizedPlPercent: number;
   totalValue: number;
+  allocation: AllocationSlice[];
   totalReturn: number;
   totalReturnPercent: number;
   trades: Trade[];
