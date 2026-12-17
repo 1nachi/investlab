@@ -233,6 +233,13 @@ class MemoryRepository:
     def get_user(self, user_id: str) -> dict[str, Any] | None:
         return dict(self._state["user"]) if self._state["user"]["id"] == user_id else None
 
+    def reset_portfolio(self, user_id: str) -> dict[str, Any]:
+        """Start over with the starting budget: no holdings and no trades."""
+        self._state["cash"] = float(self._state["startingCash"])
+        self._state["holdings"] = []
+        self._state["trades"] = []
+        return _portfolio_view(self._state)
+
     def get_portfolio(self, user_id: str) -> dict[str, Any]:
         return _portfolio_view(self._state)
 
@@ -353,6 +360,19 @@ class SupabaseRepository:
             ],
             "trades": [self._trade_from_row(row) for row in trades or []],
         }
+
+    def reset_portfolio(self, user_id: str) -> dict[str, Any]:
+        """Start over with the starting budget: no holdings and no trades."""
+        state = self._load_state(user_id)
+        self._request("DELETE", "/holdings", params={"user_id": f"eq.{user_id}"})
+        self._request("DELETE", "/trades", params={"user_id": f"eq.{user_id}"})
+        self._request(
+            "PATCH",
+            "/portfolios",
+            params={"user_id": f"eq.{user_id}"},
+            payload={"cash": state["startingCash"], "updated_at": _utc_now()},
+        )
+        return self.get_portfolio(user_id)
 
     def get_portfolio(self, user_id: str) -> dict[str, Any]:
         return _portfolio_view(self._load_state(user_id))
