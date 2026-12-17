@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { getStocks } from '../api';
 import { money, percent, shares } from '../lib/format';
 import type { Stock } from '../types';
 
@@ -11,16 +12,49 @@ interface MarketOverviewProps {
 export function MarketOverview({ stocks, ownedBySymbol, onTrade }: MarketOverviewProps) {
   const [search, setSearch] = useState('');
 
-  const filteredStocks = useMemo(() => {
-    const needle = search.trim().toLowerCase();
-    if (!needle) return stocks;
-    return stocks.filter(
-      (stock) =>
-        stock.symbol.toLowerCase().includes(needle) ||
-        stock.name.toLowerCase().includes(needle) ||
-        stock.sector.toLowerCase().includes(needle),
-    );
-  }, [search, stocks]);
+  const [results, setResults] = useState<Stock[] | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+
+  // Search on the server (GET /api/stocks?q=...), 300 ms after the user stops typing.
+  useEffect(() => {
+    const text = search.trim();
+    if (!text) {
+      setResults(null);
+      setSearchError(null);
+      setSearching(false);
+      return;
+    }
+
+    let cancelled = false;
+    setSearching(true);
+    const timer = window.setTimeout(() => {
+      getStocks(text)
+        .then((found) => {
+          if (cancelled) return;
+          setResults(found);
+          setSearchError(null);
+        })
+        .catch((reason: unknown) => {
+          if (cancelled) return;
+          setResults([]);
+          setSearchError(reason instanceof Error ? reason.message : 'Search failed.');
+        })
+        .finally(() => {
+          if (!cancelled) setSearching(false);
+        });
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [search]);
+
+  // Keep prices and owned shares current after a trade by reading them from the latest list.
+  const filteredStocks = results
+    ? results.map((found) => stocks.find((stock) => stock.symbol === found.symbol) ?? found)
+    : stocks;
 
   return (
     <section className="rounded-2xl border border-slate-800 bg-slate-900/60">
@@ -35,10 +69,21 @@ export function MarketOverview({ stocks, ownedBySymbol, onTrade }: MarketOvervie
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="AAPL, Apple, Technology…"
+            maxLength={50}
+            aria-label="Search stocks"
             className="w-full bg-transparent text-sm text-slate-100 outline-none placeholder:text-slate-600"
           />
         </label>
       </div>
+
+      {(searching || searchError) && (
+        <p
+          className={`px-6 pt-4 text-xs ${searchError ? 'text-red-300' : 'text-slate-500'}`}
+          role="status"
+        >
+          {searchError ?? 'Searching…'}
+        </p>
+      )}
 
       <div className="overflow-x-auto">
         <table className="w-full min-w-[720px] text-left text-sm">
@@ -102,7 +147,7 @@ export function MarketOverview({ stocks, ownedBySymbol, onTrade }: MarketOvervie
         </table>
       </div>
 
-      {filteredStocks.length === 0 && (
+      {filteredStocks.length === 0 && !searching && !searchError && (
         <p className="px-6 py-10 text-center text-sm text-slate-500">
           No stocks match “{search}”.
         </p>

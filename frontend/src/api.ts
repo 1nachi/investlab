@@ -36,8 +36,10 @@ export function getHealth(): Promise<Health> {
   return request<Health>('/api/health');
 }
 
-export function getStocks(): Promise<Stock[]> {
-  return request<{ stocks: Stock[] }>('/api/stocks').then((data) => data.stocks);
+export function getStocks(query?: string): Promise<Stock[]> {
+  const text = query?.trim() ?? '';
+  const path = text ? `/api/stocks?q=${encodeURIComponent(text)}` : '/api/stocks';
+  return request<{ stocks: Stock[] }>(path).then((data) => data.stocks);
 }
 
 export function getPortfolio(): Promise<Portfolio> {
