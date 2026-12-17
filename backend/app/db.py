@@ -153,10 +153,16 @@ def _apply_trade(state: dict[str, Any], trade_type: str, symbol: str, shares: fl
             raise ValueError(
                 f"insufficient shares: you own {owned:g} {symbol} but tried to sell {shares:g}"
             )
+        # Sell order (AB#137): cash grows by shares x price, the holding shrinks,
+        # and the realised profit/loss is measured against the average buy price.
+        realized_pl = round((price - holdings[index]["averagePrice"]) * shares, 2)
         holdings[index]["shares"] = round(holdings[index]["shares"] - shares, 4)
         state["cash"] = round(state["cash"] + total, 2)
         if holdings[index]["shares"] <= 0:
             holdings.pop(index)
+
+    if trade_type == "BUY":
+        realized_pl = None
 
     trade = {
         "id": str(uuid.uuid4()),
@@ -165,6 +171,7 @@ def _apply_trade(state: dict[str, Any], trade_type: str, symbol: str, shares: fl
         "shares": round(shares, 4),
         "price": price,
         "total": total,
+        "realizedPl": realized_pl,
         "executedAt": _utc_now(),
     }
     state["trades"].insert(0, trade)
