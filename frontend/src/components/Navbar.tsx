@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { resetBalance } from '../api';
 import { money } from '../lib/format';
 
 interface NavbarProps {
@@ -38,6 +40,7 @@ export function Navbar({ userName, cash, dbMode, refreshing, onRefresh }: Navbar
           <span className="rounded-full border border-slate-700 px-3 py-1 text-xs text-slate-400">
             DB: {dbMode}
           </span>
+          <StartOverButton />
           <button
             type="button"
             onClick={onRefresh}
@@ -49,5 +52,51 @@ export function Navbar({ userName, cash, dbMode, refreshing, onRefresh }: Navbar
         </div>
       </div>
     </header>
+  );
+}
+
+// Starting budget (AB#90): start the simulation over with $100,000 virtual dollars.
+function StartOverButton() {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const startOver = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await resetBalance();
+      window.location.reload();
+    } catch (reason: unknown) {
+      setError(reason instanceof Error ? reason.message : 'Could not start over.');
+      setBusy(false);
+      setConfirming(false);
+    }
+  };
+
+  if (confirming) {
+    return (
+      <span className="flex items-center gap-2 rounded-lg border border-amber-500/40 px-2 py-1 text-xs text-amber-200">
+        Start over with $100,000? Holdings and trades will be cleared.
+        <button type="button" onClick={startOver} disabled={busy} className="font-semibold underline">
+          {busy ? 'Resetting…' : 'Yes'}
+        </button>
+        <button type="button" onClick={() => setConfirming(false)} className="underline">
+          No
+        </button>
+      </span>
+    );
+  }
+  return (
+    <>
+      {error && <span className="text-xs text-red-300">{error}</span>}
+      <button
+        type="button"
+        onClick={() => setConfirming(true)}
+        className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-amber-500/60 hover:text-amber-300"
+      >
+        Start over
+      </button>
+    </>
   );
 }
