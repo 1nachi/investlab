@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getBalance, getHealth, getPortfolio, getStocks, type Balance } from './api';
+import {
+  getBalance,
+  getCoachFeedback,
+  getHealth,
+  getPortfolio,
+  getStocks,
+  type Balance,
+  type CoachFeedback as Feedback,
+} from './api';
+import { CoachFeedback } from './components/CoachFeedback';
 import { MarketOverview } from './components/MarketOverview';
 import { Navbar } from './components/Navbar';
 import { PortfolioSummary } from './components/PortfolioSummary';
@@ -18,6 +27,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [intent, setIntent] = useState<TradeIntent | null>(null);
+  const [feedback, setFeedback] = useState<Feedback | 'loading' | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -67,6 +77,18 @@ export default function App() {
       .then(setBalance)
       .catch(() => undefined);
     setNotice('Trade completed — your portfolio has been updated.');
+    // AI coach (AB#191): the trade is already done; feedback or the fallback message follows.
+    setFeedback('loading');
+    getCoachFeedback()
+      .then(setFeedback)
+      .catch(() =>
+        setFeedback({
+          available: false,
+          source: 'fallback',
+          message: 'AI feedback is unavailable right now. Your trade was completed successfully.',
+          tradeId: '',
+        }),
+      );
   };
 
   const handleRefresh = () => {
@@ -90,6 +112,8 @@ export default function App() {
             {notice}
           </div>
         )}
+
+        {feedback && <CoachFeedback feedback={feedback} onClose={() => setFeedback(null)} />}
 
         {loading && (
           <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-10 text-center">
