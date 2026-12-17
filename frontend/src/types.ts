@@ -66,4 +66,5 @@ export interface TradeRequest {
   type: 'BUY' | 'SELL';
   symbol: string;
   shares: number;
+  clientOrderId?: string;
 }
