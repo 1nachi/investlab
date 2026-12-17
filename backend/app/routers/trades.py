@@ -43,3 +43,21 @@ def create_trade(payload: TradeRequest) -> dict:
         ) from exc
     except httpx.RequestError as exc:
         raise HTTPException(status_code=503, detail="Database is unreachable") from exc
+
+
+@router.get("/holdings/{symbol}")
+def get_owned_shares(symbol: str) -> dict:
+    """Return how many shares of a symbol the user owns (used before selling)."""
+    symbol = symbol.strip().upper()
+    if not re.fullmatch(r"[A-Z]{1,10}", symbol):
+        raise HTTPException(status_code=400, detail="symbol must be 1-10 letters")
+    try:
+        owned = get_repository().get_owned_shares(settings.demo_user_id, symbol)
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Database returned an error ({exc.response.status_code})",
+        ) from exc
+    except httpx.RequestError as exc:
+        raise HTTPException(status_code=503, detail="Database is unreachable") from exc
+    return {"symbol": symbol, "ownedShares": owned}
