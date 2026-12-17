@@ -53,3 +53,14 @@ export function postTrade(trade: TradeRequest): Promise<{ trade: Trade; portfoli
     body: JSON.stringify(trade),
   });
 }
+
+export interface Balance {
+  cash: number;
+  startingCash: number;
+  investedValue: number;
+  cashPercent: number;
+}
+
+export function getBalance(): Promise<Balance> {
+  return request<Balance>('/api/balance');
+}

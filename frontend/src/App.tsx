@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getHealth, getPortfolio, getStocks } from './api';
+import { getBalance, getHealth, getPortfolio, getStocks, type Balance } from './api';
 import { MarketOverview } from './components/MarketOverview';
 import { Navbar } from './components/Navbar';
 import { PortfolioSummary } from './components/PortfolioSummary';
@@ -11,6 +11,7 @@ type TradeIntent = { type: 'BUY' | 'SELL'; symbol: string };
 export default function App() {
   const [stocks, setStocks] = useState<Stock[]>([]);
   const [portfolio, setPortfolio] = useState<Portfolio | null>(null);
+  const [balance, setBalance] = useState<Balance | null>(null);
   const [health, setHealth] = useState<Health | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -20,13 +21,15 @@ export default function App() {
 
   const load = useCallback(async () => {
     try {
-      const [stockData, portfolioData, healthData] = await Promise.all([
+      const [stockData, portfolioData, healthData, balanceData] = await Promise.all([
         getStocks(),
         getPortfolio(),
         getHealth(),
+        getBalance(),
       ]);
       setStocks(stockData);
       setPortfolio(portfolioData);
+      setBalance(balanceData);
       setHealth(healthData);
       setError(null);
     } catch (reason: unknown) {
@@ -59,6 +62,10 @@ export default function App() {
 
   const handleTradeSuccess = (updated: Portfolio) => {
     setPortfolio(updated);
+    setBalance((current) => (current ? { ...current, cash: updated.cash } : current));
+    void getBalance()
+      .then(setBalance)
+      .catch(() => undefined);
     setNotice('Trade completed — your portfolio has been updated.');
   };
 
@@ -71,6 +78,7 @@ export default function App() {
     <div className="min-h-screen bg-[#0b0f19] text-slate-100">
       <Navbar
         userName={portfolio?.user.name ?? 'Investor'}
+        cash={balance?.cash ?? null}
         dbMode={health?.db ?? '…'}
         refreshing={refreshing}
         onRefresh={handleRefresh}
