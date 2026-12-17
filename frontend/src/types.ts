@@ -30,6 +30,13 @@ export interface Trade {
   executedAt: string;
 }
 
+export interface AllocationSlice {
+  label: string;
+  name: string;
+  value: number;
+  percent: number;
+}
+
 export interface Portfolio {
   user: { id: string; name: string; email: string; role: string };
   cash: number;
@@ -40,6 +47,7 @@ export interface Portfolio {
   unrealizedPl: number;
   unrealizedPlPercent: number;
   totalValue: number;
+  allocation: AllocationSlice[];
   totalReturn: number;
   totalReturnPercent: number;
   trades: Trade[];
