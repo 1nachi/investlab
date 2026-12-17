@@ -18,7 +18,7 @@ This repository contains the InvestLab system: a React frontend, a Python FastAP
 | Database | Supabase (Postgres), accessed server-side only |
 | Local runtime | Docker Compose |
 
-Gemini AI and Finnhub market data are planned for the sprints. Stage 3 used seeded stock data so the team can verify the full path **frontend → backend → database** first.
+Gemini AI coach feedback is used when `GEMINI_API_KEY` is set; without a key, or if the call fails, the app shows a rule-based fallback so a trade is never blocked. Finnhub market data is deferred: stock history is deterministic and clearly labelled as simulated. Stage 3 used seeded stock data so the team can verify the full path **frontend → backend → database** first.
 
 ## Prerequisites
 
@@ -44,9 +44,16 @@ Gemini AI and Finnhub market data are planned for the sprints. Stage 3 used seed
 3. Create the database schema in Supabase:
 
    - Open your Supabase project → **SQL Editor**.
-   - Run `backend/sql/001_schema.sql`.
-   - Run `backend/sql/002_seed.sql`.
-   - Copy the project URL and **service-role** key from Supabase → **Project Settings → API** into `.env` as `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`. The service-role key belongs on the backend only; never put it in frontend code or commit it.
+   - Run the files in `backend/sql/` in this order:
+     1. `001_schema.sql` — tables and constraints
+     2. `002_seed.sql` — demo stocks, user, portfolio, holdings and trades
+     3. `003_owned_shares_view.sql` — `owned_shares` view used by stock details
+     4. `004_cash_not_negative.sql` — portfolio cash cannot go below zero
+     5. `005_trade_realized_pl.sql` — realised P/L on trades
+     6. `006_starting_budget.sql` — 100,000 portfolio for every new user
+     7. `007_trade_client_order_id.sql` — unique client order id for reliable trades
+   - Reload the API schema cache after applying migrations: `notify pgrst, 'reload schema';`
+   - Copy the project URL and **service-role** key from Supabase → **Project Settings → API** into `.env` as `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`. The service-role key belongs on the backend only; never put it in frontend code or commit it. For the AI coach, `GEMINI_API_KEY` and optional `GEMINI_MODEL` are also set here.
 
    If `.env` is left empty, the backend starts in **demo mode** with in-memory seeded data. This is useful for checking Docker and the UI, but the team must use Supabase for shared data.
 
@@ -65,10 +72,18 @@ Gemini AI and Finnhub market data are planned for the sprints. Stage 3 used seed
 | Method | Endpoint | Purpose | Owner |
 |---|---|---|---|
 | GET | `/api/health` | Infrastructure and DB connectivity check | shared |
-| GET | `/api/stocks` | List stocks from the database | Akiva |
+| GET | `/api/stocks` | List/search stocks | Akiva |
+| GET | `/api/stocks/{symbol}` | One stock with daily change and user position | Akiva |
+| GET | `/api/stocks/{symbol}/history?period=1w\|1m\|1y` | Simulated daily closes for the price chart | Akiva |
 | GET | `/api/portfolio` | Portfolio summary, holdings and recent trades | Avinoam |
-| POST | `/api/trades` | Buy/sell shares, updating cash and holdings | Nachman (covering Yehouda) |
-| UI | initial screen | Market table, portfolio summary, trade modal | Nachman |
+| GET | `/api/holdings/{symbol}` | Owned shares in one symbol | Avinoam |
+| POST | `/api/trades` | Buy/sell shares, updating cash and holdings | Nachman / Yehouda |
+| GET | `/api/balance` | Cash balance | Nachman |
+| GET | `/api/balance/max-buy/{symbol}` | Maximum shares affordable | Nachman |
+| GET | `/api/balance/starting` | Starting budget amount | Nachman |
+| POST | `/api/balance/reset` | Start over with 100,000 and no holdings/trades | Nachman |
+| GET | `/api/coach/feedback` | AI coach feedback on the latest trade, with fallback | Avinoam |
+| UI | initial screen | Market table, portfolio summary, trade modal, price chart, coach feedback, Start over | Nachman / Akiva / Avinoam |
 
 ### POST /api/trades
 
@@ -81,6 +96,14 @@ Request:
 `type` must be `BUY` or `SELL`, `symbol` is a 1–10 letter ticker (case-insensitive), and `shares` must be a positive number up to 1,000,000. A successful trade returns `201 Created` with the new `trade` and the recalculated `portfolio`, which is the same shape as `GET /api/portfolio`.
 
 Invalid input, unknown or inactive symbols, insufficient cash, and insufficient shares return `400` with a readable `detail`. Database failures return `502` or `503`.
+
+An optional `clientOrderId` (8–64 letters, digits or dashes) makes the request idempotent: a retry with the same id returns `200` with `duplicate: true` and the original trade instead of executing it twice. This requires `007_trade_client_order_id.sql` in Supabase. Failed trades roll cash and holdings back.
+
+### Other endpoints
+
+- `GET /api/stocks/{symbol}/history` returns `simulated: true`, daily closes ending at the current price, plus `low`, `high` and `changePercent`. Periods: `1w`, `1m`, `1y`.
+- `GET /api/coach/feedback` uses Gemini when `GEMINI_API_KEY` is configured; otherwise it returns `available: false` with a rule-based `tip`. A missing key or AI failure never blocks a trade.
+- `POST /api/balance/reset` clears holdings and trades and restores cash to the 100,000 starting budget. The UI asks for confirmation before calling it.
 
 ## Team and roles
 
@@ -145,7 +168,7 @@ git push -u origin feature/123-login-page
 gh pr create --title "Add login form" --body "Fixes AB#123"
 ```
 
-At the end of each sprint the team tags a release on `main` (for example `v0.1-sprint1`).
+At the end of each sprint the team tags a release on `main` (for example `v0.2-sprint2` and `v0.3-sprint3`).
 
 ## Tests
 
