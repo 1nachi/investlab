@@ -84,6 +84,26 @@ def _portfolio_view(state: dict[str, Any]) -> dict[str, Any]:
     total_value = round(state["cash"] + invested, 2)
     total_return = round(total_value - state["startingCash"], 2)
     unrealized_pl = round(invested - cost_basis, 2)
+
+    # Allocation (AB#164): each holding and the cash as a percentage of the total value.
+    allocation = [
+        {
+            "label": h["symbol"],
+            "name": h["name"],
+            "value": h["totalValue"],
+            "percent": round(h["totalValue"] / total_value * 100, 2) if total_value else 0.0,
+        }
+        for h in sorted(holdings, key=lambda item: item["totalValue"], reverse=True)
+    ]
+    cash = round(state["cash"], 2)
+    allocation.append(
+        {
+            "label": "CASH",
+            "name": "Cash",
+            "value": cash,
+            "percent": round(cash / total_value * 100, 2) if total_value else 0.0,
+        }
+    )
     return {
         "user": dict(state["user"]),
         "cash": round(state["cash"], 2),
@@ -94,6 +114,7 @@ def _portfolio_view(state: dict[str, Any]) -> dict[str, Any]:
         "unrealizedPl": unrealized_pl,
         "unrealizedPlPercent": round(unrealized_pl / cost_basis * 100, 2) if cost_basis else 0.0,
         "totalValue": total_value,
+        "allocation": allocation,
         "totalReturn": total_return,
         "totalReturnPercent": round(
             total_return / float(state["startingCash"]) * 100
