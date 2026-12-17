@@ -84,6 +84,26 @@ def _portfolio_view(state: dict[str, Any]) -> dict[str, Any]:
     total_value = round(state["cash"] + invested, 2)
     total_return = round(total_value - state["startingCash"], 2)
     unrealized_pl = round(invested - cost_basis, 2)
+
+    # Allocation (AB#164): each holding and the cash as a percentage of the total value.
+    allocation = [
+        {
+            "label": h["symbol"],
+            "name": h["name"],
+            "value": h["totalValue"],
+            "percent": round(h["totalValue"] / total_value * 100, 2) if total_value else 0.0,
+        }
+        for h in sorted(holdings, key=lambda item: item["totalValue"], reverse=True)
+    ]
+    cash = round(state["cash"], 2)
+    allocation.append(
+        {
+            "label": "CASH",
+            "name": "Cash",
+            "value": cash,
+            "percent": round(cash / total_value * 100, 2) if total_value else 0.0,
+        }
+    )
     return {
         "user": dict(state["user"]),
         "cash": round(state["cash"], 2),
@@ -94,6 +114,7 @@ def _portfolio_view(state: dict[str, Any]) -> dict[str, Any]:
         "unrealizedPl": unrealized_pl,
         "unrealizedPlPercent": round(unrealized_pl / cost_basis * 100, 2) if cost_basis else 0.0,
         "totalValue": total_value,
+        "allocation": allocation,
         "totalReturn": total_return,
         "totalReturnPercent": round(
             total_return / float(state["startingCash"]) * 100
@@ -130,8 +151,12 @@ def _apply_trade(state: dict[str, Any], trade_type: str, symbol: str, shares: fl
     index = next((i for i, h in enumerate(holdings) if h["symbol"] == symbol), None)
 
     if trade_type == "BUY":
+        # Overspending check (AB#100): never spend more than the cash balance.
         if state["cash"] + 1e-9 < total:
-            raise ValueError("insufficient cash")
+            raise ValueError(
+                f"insufficient cash: this order costs ${total:,.2f} "
+                f"but your balance is ${state['cash']:,.2f}"
+            )
         state["cash"] = round(state["cash"] - total, 2)
         if index is None:
             holdings.append(
@@ -153,10 +178,16 @@ def _apply_trade(state: dict[str, Any], trade_type: str, symbol: str, shares: fl
             raise ValueError(
                 f"insufficient shares: you own {owned:g} {symbol} but tried to sell {shares:g}"
             )
+        # Sell order (AB#137): cash grows by shares x price, the holding shrinks,
+        # and the realised profit/loss is measured against the average buy price.
+        realized_pl = round((price - holdings[index]["averagePrice"]) * shares, 2)
         holdings[index]["shares"] = round(holdings[index]["shares"] - shares, 4)
         state["cash"] = round(state["cash"] + total, 2)
         if holdings[index]["shares"] <= 0:
             holdings.pop(index)
+
+    if trade_type == "BUY":
+        realized_pl = None
 
     trade = {
         "id": str(uuid.uuid4()),
@@ -165,6 +196,7 @@ def _apply_trade(state: dict[str, Any], trade_type: str, symbol: str, shares: fl
         "shares": round(shares, 4),
         "price": price,
         "total": total,
+        "realizedPl": realized_pl,
         "executedAt": _utc_now(),
     }
     state["trades"].insert(0, trade)
@@ -256,6 +288,9 @@ class SupabaseRepository:
             "shares": float(row["shares"]),
             "price": float(row["price"]),
             "total": float(row["total"]),
+            "realizedPl": (
+                float(row["realized_pl"]) if row.get("realized_pl") is not None else None
+            ),
             "executedAt": row["executed_at"],
         }
 
@@ -366,17 +401,20 @@ class SupabaseRepository:
                 prefer="resolution=merge-duplicates",
             )
 
+        row = {
+            "user_id": user_id,
+            "type": trade["type"],
+            "symbol": trade["symbol"],
+            "shares": trade["shares"],
+            "price": trade["price"],
+            "total": trade["total"],
+        }
+        if trade.get("realizedPl") is not None:
+            row["realized_pl"] = trade["realizedPl"]
         inserted = self._request(
             "POST",
             "/trades",
-            payload={
-                "user_id": user_id,
-                "type": trade["type"],
-                "symbol": trade["symbol"],
-                "shares": trade["shares"],
-                "price": trade["price"],
-                "total": trade["total"],
-            },
+            payload=row,
             prefer="return=representation",
         )
         if inserted:

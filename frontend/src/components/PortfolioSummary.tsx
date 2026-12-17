@@ -1,5 +1,6 @@
 import { dateTime, money, percent, shares, signedMoney } from '../lib/format';
 import type { Portfolio } from '../types';
+import { AllocationChart } from './AllocationChart';
 
 interface PortfolioSummaryProps {
   portfolio: Portfolio;
@@ -58,6 +59,8 @@ export function PortfolioSummary({ portfolio }: PortfolioSummaryProps) {
           </article>
         ))}
       </div>
+
+      {portfolio.allocation?.length > 0 && <AllocationChart allocation={portfolio.allocation} />}
 
       <div className="rounded-2xl border border-slate-800 bg-slate-900/60">
         <div className="border-b border-slate-800 px-6 py-5">
@@ -166,6 +169,16 @@ export function PortfolioSummary({ portfolio }: PortfolioSummaryProps) {
                 <span className="text-slate-500">{shares(trade.shares)} shares</span>
               </div>
               <div className="flex items-center gap-4 text-xs text-slate-500">
+                {trade.type === 'SELL' && typeof trade.realizedPl === 'number' && (
+                  <span
+                    className={`font-semibold ${
+                      trade.realizedPl >= 0 ? 'text-emerald-400' : 'text-red-400'
+                    }`}
+                    title="Realised profit/loss of this sale"
+                  >
+                    P/L {signedMoney(trade.realizedPl)}
+                  </span>
+                )}
                 <span>{money(trade.total)}</span>
                 <span>{dateTime(trade.executedAt)}</span>
               </div>
