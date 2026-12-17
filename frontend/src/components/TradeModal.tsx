@@ -24,6 +24,12 @@ export function TradeModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Reliable trade execution (AB#147): one id per order, so a retry is never executed twice.
+  const orderIdRef = useRef<string>(
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+  );
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -68,6 +74,7 @@ export function TradeModal({
         type,
         symbol: stock.symbol,
         shares: quantityNumber,
+        clientOrderId: orderIdRef.current,
       });
       onSuccess(result.portfolio);
       onClose();
