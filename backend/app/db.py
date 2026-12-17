@@ -198,6 +198,10 @@ class MemoryRepository:
     def get_portfolio(self, user_id: str) -> dict[str, Any]:
         return _portfolio_view(self._state)
 
+    def get_owned_shares(self, user_id: str, symbol: str) -> float:
+        holding = next((h for h in self._state["holdings"] if h["symbol"] == symbol), None)
+        return float(holding["shares"]) if holding else 0.0
+
     def execute_trade(self, user_id: str, trade_type: str, symbol: str, shares: float) -> dict[str, Any]:
         trade = _apply_trade(self._state, trade_type, symbol, shares)
         return {"trade": trade, "portfolio": _portfolio_view(self._state)}
@@ -311,6 +315,14 @@ class SupabaseRepository:
 
     def get_portfolio(self, user_id: str) -> dict[str, Any]:
         return _portfolio_view(self._load_state(user_id))
+
+    def get_owned_shares(self, user_id: str, symbol: str) -> float:
+        rows = self._request(
+            "GET",
+            "/owned_shares",
+            params={"select": "shares", "user_id": f"eq.{user_id}", "symbol": f"eq.{symbol}"},
+        )
+        return float(rows[0]["shares"]) if rows else 0.0
 
     def execute_trade(
         self, user_id: str, trade_type: str, symbol: str, shares: float
