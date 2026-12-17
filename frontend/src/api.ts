@@ -42,6 +42,15 @@ export function getStocks(query?: string): Promise<Stock[]> {
   return request<{ stocks: Stock[] }>(path).then((data) => data.stocks);
 }
 
+export interface StockDetails extends Stock {
+  ownedShares: number;
+  positionValue: number;
+}
+
+export function getStockDetails(symbol: string): Promise<StockDetails> {
+  return request<StockDetails>(`/api/stocks/${encodeURIComponent(symbol)}`);
+}
+
 export function getPortfolio(): Promise<Portfolio> {
   return request<Portfolio>('/api/portfolio');
 }

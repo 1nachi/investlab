@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getStocks } from '../api';
 import { money, percent, shares } from '../lib/format';
+import { StockDetails } from './StockDetails';
 import type { Stock } from '../types';
 
 interface MarketOverviewProps {
@@ -12,6 +13,7 @@ interface MarketOverviewProps {
 export function MarketOverview({ stocks, ownedBySymbol, onTrade }: MarketOverviewProps) {
   const [search, setSearch] = useState('');
 
+  const [detailsSymbol, setDetailsSymbol] = useState<string | null>(null);
   const [results, setResults] = useState<Stock[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -104,8 +106,17 @@ export function MarketOverview({ stocks, ownedBySymbol, onTrade }: MarketOvervie
               return (
                 <tr key={stock.symbol} className="border-b border-slate-800/70 last:border-0">
                   <td className="px-6 py-4">
-                    <p className="font-semibold text-slate-100">{stock.symbol}</p>
-                    <p className="text-xs text-slate-500">{stock.name}</p>
+                    <button
+                      type="button"
+                      onClick={() => setDetailsSymbol(stock.symbol)}
+                      className="text-left hover:text-emerald-300"
+                      title="Show stock details"
+                    >
+                      <p className="font-semibold text-slate-100 underline-offset-2 hover:underline">
+                        {stock.symbol}
+                      </p>
+                      <p className="text-xs text-slate-500">{stock.name}</p>
+                    </button>
                   </td>
                   <td className="px-4 py-4 text-xs text-slate-400">{stock.sector}</td>
                   <td className="px-4 py-4 text-right font-medium">{money(stock.price)}</td>
@@ -151,6 +162,16 @@ export function MarketOverview({ stocks, ownedBySymbol, onTrade }: MarketOvervie
         <p className="px-6 py-10 text-center text-sm text-slate-500">
           No stocks match “{search}”.
         </p>
+      )}
+      {detailsSymbol && (
+        <StockDetails
+          symbol={detailsSymbol}
+          onClose={() => setDetailsSymbol(null)}
+          onTrade={(type, symbol) => {
+            setDetailsSymbol(null);
+            onTrade(type, symbol);
+          }}
+        />
       )}
     </section>
   );
