@@ -247,8 +247,24 @@ class MemoryRepository:
         holding = next((h for h in self._state["holdings"] if h["symbol"] == symbol), None)
         return float(holding["shares"]) if holding else 0.0
 
-    def execute_trade(self, user_id: str, trade_type: str, symbol: str, shares: float) -> dict[str, Any]:
-        trade = _apply_trade(self._state, trade_type, symbol, shares)
+    def find_trade_by_order_id(self, user_id: str, client_order_id: str) -> dict[str, Any] | None:
+        return next(
+            (t for t in self._state["trades"] if t.get("clientOrderId") == client_order_id), None
+        )
+
+    def execute_trade(
+        self,
+        user_id: str,
+        trade_type: str,
+        symbol: str,
+        shares: float,
+        client_order_id: str | None = None,
+    ) -> dict[str, Any]:
+        # Atomic (AB#147): work on a copy and keep it only if the whole trade succeeded.
+        draft = copy.deepcopy(self._state)
+        trade = _apply_trade(draft, trade_type, symbol, shares)
+        trade["clientOrderId"] = client_order_id
+        self._state = draft
         return {"trade": trade, "portfolio": _portfolio_view(self._state)}
 
 
@@ -298,6 +314,7 @@ class SupabaseRepository:
             "realizedPl": (
                 float(row["realized_pl"]) if row.get("realized_pl") is not None else None
             ),
+            "clientOrderId": row.get("client_order_id"),
             "executedAt": row["executed_at"],
         }
 
@@ -385,29 +402,27 @@ class SupabaseRepository:
         )
         return float(rows[0]["shares"]) if rows else 0.0
 
-    def execute_trade(
-        self, user_id: str, trade_type: str, symbol: str, shares: float
-    ) -> dict[str, Any]:
-        state = self._load_state(user_id)
-        original_symbols = {h["symbol"] for h in state["holdings"]}
-        trade = _apply_trade(state, trade_type, symbol, shares)
-
-        self._request(
-            "PATCH",
-            "/portfolios",
-            params={"user_id": f"eq.{user_id}"},
-            payload={"cash": state["cash"], "updated_at": _utc_now()},
+    def find_trade_by_order_id(self, user_id: str, client_order_id: str) -> dict[str, Any] | None:
+        rows = self._request(
+            "GET",
+            "/trades",
+            params={
+                "select": "*",
+                "user_id": f"eq.{user_id}",
+                "client_order_id": f"eq.{client_order_id}",
+                "limit": 1,
+            },
         )
+        return self._trade_from_row(rows[0]) if rows else None
 
-        current_symbols = {h["symbol"] for h in state["holdings"]}
-        for removed_symbol in original_symbols - current_symbols:
+    def _write_holdings(self, user_id: str, before: set[str], holdings: list[dict[str, Any]]) -> None:
+        for removed_symbol in before - {h["symbol"] for h in holdings}:
             self._request(
                 "DELETE",
                 "/holdings",
                 params={"user_id": f"eq.{user_id}", "symbol": f"eq.{removed_symbol}"},
             )
-
-        for holding in state["holdings"]:
+        for holding in holdings:
             self._request(
                 "POST",
                 "/holdings",
@@ -421,22 +436,57 @@ class SupabaseRepository:
                 prefer="resolution=merge-duplicates",
             )
 
-        row = {
-            "user_id": user_id,
-            "type": trade["type"],
-            "symbol": trade["symbol"],
-            "shares": trade["shares"],
-            "price": trade["price"],
-            "total": trade["total"],
-        }
-        if trade.get("realizedPl") is not None:
-            row["realized_pl"] = trade["realizedPl"]
-        inserted = self._request(
-            "POST",
-            "/trades",
-            payload=row,
-            prefer="return=representation",
-        )
+    def execute_trade(
+        self,
+        user_id: str,
+        trade_type: str,
+        symbol: str,
+        shares: float,
+        client_order_id: str | None = None,
+    ) -> dict[str, Any]:
+        state = self._load_state(user_id)
+        snapshot = copy.deepcopy(state)
+        trade = _apply_trade(state, trade_type, symbol, shares)
+
+        try:
+            self._request(
+                "PATCH",
+                "/portfolios",
+                params={"user_id": f"eq.{user_id}"},
+                payload={"cash": state["cash"], "updated_at": _utc_now()},
+            )
+            self._write_holdings(
+                user_id, {h["symbol"] for h in snapshot["holdings"]}, state["holdings"]
+            )
+            row = {
+                "user_id": user_id,
+                "type": trade["type"],
+                "symbol": trade["symbol"],
+                "shares": trade["shares"],
+                "price": trade["price"],
+                "total": trade["total"],
+            }
+            if trade.get("realizedPl") is not None:
+                row["realized_pl"] = trade["realizedPl"]
+            if client_order_id:
+                row["client_order_id"] = client_order_id
+            inserted = self._request(
+                "POST", "/trades", payload=row, prefer="return=representation"
+            )
+        except Exception:
+            # Reliable trade execution (AB#147): if any step fails, put cash and
+            # holdings back exactly as they were, so a failed trade changes nothing.
+            self._request(
+                "PATCH",
+                "/portfolios",
+                params={"user_id": f"eq.{user_id}"},
+                payload={"cash": snapshot["cash"], "updated_at": _utc_now()},
+            )
+            self._write_holdings(
+                user_id, {h["symbol"] for h in state["holdings"]}, snapshot["holdings"]
+            )
+            raise
+
         if inserted:
             # Use the row Supabase actually stored so the id and executed_at in
             # the response match the database.
