@@ -56,6 +56,7 @@ def _portfolio_view(state: dict[str, Any]) -> dict[str, Any]:
     stock_map = {s["symbol"]: s for s in state["stocks"]}
     holdings: list[dict[str, Any]] = []
     invested = 0.0
+    cost_basis = 0.0
 
     for holding in state["holdings"]:
         stock = stock_map.get(holding["symbol"])
@@ -77,14 +78,21 @@ def _portfolio_view(state: dict[str, Any]) -> dict[str, Any]:
             }
         )
         invested += value
+        cost_basis += cost
 
+    # Total value = cash + holdings at current prices (AB#159).
     total_value = round(state["cash"] + invested, 2)
     total_return = round(total_value - state["startingCash"], 2)
+    unrealized_pl = round(invested - cost_basis, 2)
     return {
         "user": dict(state["user"]),
         "cash": round(state["cash"], 2),
         "startingCash": float(state["startingCash"]),
         "holdings": holdings,
+        "investedValue": round(invested, 2),
+        "costBasis": round(cost_basis, 2),
+        "unrealizedPl": unrealized_pl,
+        "unrealizedPlPercent": round(unrealized_pl / cost_basis * 100, 2) if cost_basis else 0.0,
         "totalValue": total_value,
         "totalReturn": total_return,
         "totalReturnPercent": round(
