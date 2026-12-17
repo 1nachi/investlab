@@ -55,6 +55,18 @@ export function getPortfolio(): Promise<Portfolio> {
   return request<Portfolio>('/api/portfolio');
 }
 
+export interface CoachFeedback {
+  available: boolean;
+  source: 'gemini' | 'fallback';
+  message: string;
+  tip?: string;
+  tradeId: string;
+}
+
+export function getCoachFeedback(): Promise<CoachFeedback> {
+  return request<CoachFeedback>('/api/coach/feedback');
+}
+
 export function postTrade(trade: TradeRequest): Promise<{ trade: Trade; portfolio: Portfolio }> {
   return request<{ trade: Trade; portfolio: Portfolio }>('/api/trades', {
     method: 'POST',

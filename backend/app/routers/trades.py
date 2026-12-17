@@ -5,6 +5,7 @@ import re
 
 import httpx
 from fastapi import APIRouter, HTTPException, status
+from fastapi.responses import JSONResponse
 
 from ..config import settings
 from ..db import get_repository
@@ -29,9 +30,26 @@ def create_trade(payload: TradeRequest) -> dict:
     if shares > 1_000_000:
         raise HTTPException(status_code=400, detail="shares must be at most 1,000,000")
 
+    order_id = (payload.clientOrderId or "").strip() or None
+    if order_id and not re.fullmatch(r"[A-Za-z0-9-]{8,64}", order_id):
+        raise HTTPException(status_code=400, detail="clientOrderId must be 8-64 letters, digits or dashes")
+
+    repository = get_repository()
     try:
-        return get_repository().execute_trade(
-            settings.demo_user_id, trade_type, symbol, shares
+        if order_id:
+            existing = repository.find_trade_by_order_id(settings.demo_user_id, order_id)
+            if existing:
+                # The same order was already executed (double click or retry): do not repeat it.
+                return JSONResponse(
+                    status_code=200,
+                    content={
+                        "trade": existing,
+                        "portfolio": repository.get_portfolio(settings.demo_user_id),
+                        "duplicate": True,
+                    },
+                )
+        return repository.execute_trade(
+            settings.demo_user_id, trade_type, symbol, shares, client_order_id=order_id
         )
     except ValueError as exc:
         # Unknown/inactive symbol, insufficient cash or insufficient shares.
