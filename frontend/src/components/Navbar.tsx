@@ -1,11 +1,14 @@
+import { money } from '../lib/format';
+
 interface NavbarProps {
   userName: string;
+  cash: number | null;
   dbMode: string;
   refreshing: boolean;
   onRefresh: () => void;
 }
 
-export function Navbar({ userName, dbMode, refreshing, onRefresh }: NavbarProps) {
+export function Navbar({ userName, cash, dbMode, refreshing, onRefresh }: NavbarProps) {
   return (
     <header className="border-b border-slate-800 bg-[#0f1524]">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-5">
@@ -22,6 +25,13 @@ export function Navbar({ userName, dbMode, refreshing, onRefresh }: NavbarProps)
         </div>
 
         <div className="flex items-center gap-3">
+          <span
+            data-testid="cash-balance"
+            title="Virtual cash available for trading"
+            className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300"
+          >
+            Cash: {cash === null ? '…' : money(cash)}
+          </span>
           <span className="rounded-full border border-slate-700 px-3 py-1 text-xs text-slate-300">
             {userName}
           </span>
