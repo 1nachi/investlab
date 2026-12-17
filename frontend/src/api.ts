@@ -101,3 +101,7 @@ export interface Balance {
 export function getBalance(): Promise<Balance> {
   return request<Balance>('/api/balance');
 }
+
+export function resetBalance(): Promise<{ message: string; portfolio: Portfolio }> {
+  return request<{ message: string; portfolio: Portfolio }>('/api/balance/reset', { method: 'POST' });
+}
