@@ -1,5 +1,6 @@
 import { dateTime, money, percent, shares, signedMoney } from '../lib/format';
 import type { Portfolio } from '../types';
+import { AllocationChart } from './AllocationChart';
 
 interface PortfolioSummaryProps {
   portfolio: Portfolio;
@@ -58,6 +59,8 @@ export function PortfolioSummary({ portfolio }: PortfolioSummaryProps) {
           </article>
         ))}
       </div>
+
+      {portfolio.allocation?.length > 0 && <AllocationChart allocation={portfolio.allocation} />}
 
       <div className="rounded-2xl border border-slate-800 bg-slate-900/60">
         <div className="border-b border-slate-800 px-6 py-5">
