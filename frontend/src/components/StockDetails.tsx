@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getStockDetails, type StockDetails as StockDetailsData } from '../api';
 import { money, percent, shares } from '../lib/format';
+import { PriceChart } from './PriceChart';
 
 interface StockDetailsProps {
   symbol: string;
@@ -100,6 +101,8 @@ export function StockDetails({ symbol, onClose, onTrade }: StockDetailsProps) {
                 </dd>
               </div>
             </dl>
+
+            <PriceChart symbol={symbol} />
 
             <div className="mt-5 flex justify-end gap-2">
               <button
