@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .db import get_repository
-from .routers import portfolio, stocks, trades
+from .routers import balance, portfolio, stocks, trades
 
 app = FastAPI(title="InvestLab API", version="0.1.0")
 
@@ -17,6 +17,7 @@ app.add_middleware(
 app.include_router(stocks.router, prefix="/api", tags=["stocks"])
 app.include_router(portfolio.router, prefix="/api", tags=["portfolio"])
 app.include_router(trades.router, prefix="/api", tags=["trades"])
+app.include_router(balance.router, prefix="/api", tags=["balance"])
 
 
 @app.get("/api/health")
