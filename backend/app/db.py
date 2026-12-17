@@ -260,6 +260,9 @@ class SupabaseRepository:
             "shares": float(row["shares"]),
             "price": float(row["price"]),
             "total": float(row["total"]),
+            "realizedPl": (
+                float(row["realized_pl"]) if row.get("realized_pl") is not None else None
+            ),
             "executedAt": row["executed_at"],
         }
 
@@ -370,17 +373,20 @@ class SupabaseRepository:
                 prefer="resolution=merge-duplicates",
             )
 
+        row = {
+            "user_id": user_id,
+            "type": trade["type"],
+            "symbol": trade["symbol"],
+            "shares": trade["shares"],
+            "price": trade["price"],
+            "total": trade["total"],
+        }
+        if trade.get("realizedPl") is not None:
+            row["realized_pl"] = trade["realizedPl"]
         inserted = self._request(
             "POST",
             "/trades",
-            payload={
-                "user_id": user_id,
-                "type": trade["type"],
-                "symbol": trade["symbol"],
-                "shares": trade["shares"],
-                "price": trade["price"],
-                "total": trade["total"],
-            },
+            payload=row,
             prefer="return=representation",
         )
         if inserted:
