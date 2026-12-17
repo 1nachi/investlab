@@ -51,6 +51,22 @@ export function getStockDetails(symbol: string): Promise<StockDetails> {
   return request<StockDetails>(`/api/stocks/${encodeURIComponent(symbol)}`);
 }
 
+export interface PriceHistory {
+  symbol: string;
+  period: string;
+  simulated: boolean;
+  points: { date: string; close: number }[];
+  low: number;
+  high: number;
+  changePercent: number;
+}
+
+export function getStockHistory(symbol: string, period: string): Promise<PriceHistory> {
+  return request<PriceHistory>(
+    `/api/stocks/${encodeURIComponent(symbol)}/history?period=${encodeURIComponent(period)}`,
+  );
+}
+
 export function getPortfolio(): Promise<Portfolio> {
   return request<Portfolio>('/api/portfolio');
 }
@@ -84,4 +100,8 @@ export interface Balance {
 
 export function getBalance(): Promise<Balance> {
   return request<Balance>('/api/balance');
+}
+
+export function resetBalance(): Promise<{ message: string; portfolio: Portfolio }> {
+  return request<{ message: string; portfolio: Portfolio }>('/api/balance/reset', { method: 'POST' });
 }
