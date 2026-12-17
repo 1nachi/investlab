@@ -130,8 +130,12 @@ def _apply_trade(state: dict[str, Any], trade_type: str, symbol: str, shares: fl
     index = next((i for i, h in enumerate(holdings) if h["symbol"] == symbol), None)
 
     if trade_type == "BUY":
+        # Overspending check (AB#100): never spend more than the cash balance.
         if state["cash"] + 1e-9 < total:
-            raise ValueError("insufficient cash")
+            raise ValueError(
+                f"insufficient cash: this order costs ${total:,.2f} "
+                f"but your balance is ${state['cash']:,.2f}"
+            )
         state["cash"] = round(state["cash"] - total, 2)
         if index is None:
             holdings.append(
