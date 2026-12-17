@@ -40,6 +40,9 @@ export function TradeModal({
       ? Math.round(quantityNumber * stock.price * 100) / 100
       : 0;
 
+  // Whole shares the cash balance can pay for (AB#100).
+  const maxAffordable = stock.price > 0 ? Math.floor(cash / stock.price + 1e-9) : 0;
+
   let validationError: string | null = null;
   if (quantity.trim() !== '' && (!Number.isFinite(quantityNumber) || quantityNumber <= 0)) {
     validationError = 'Enter a positive number of shares.';
@@ -48,7 +51,7 @@ export function TradeModal({
   } else if (type === 'SELL' && quantityNumber > availableShares) {
     validationError = `You own only ${formatShares(availableShares)} ${stock.symbol} shares — you cannot sell more.`;
   } else if (type === 'BUY' && estimatedTotal > cash) {
-    validationError = 'Not enough cash for this purchase.';
+    validationError = `Not enough cash: this order costs ${money(estimatedTotal)} but your balance is ${money(cash)}.`;
   }
 
   const disabled =
@@ -156,6 +159,15 @@ export function TradeModal({
                   {amount}
                 </button>
               ))}
+              {type === 'BUY' && maxAffordable > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setQuantity(String(maxAffordable))}
+                  className="rounded-md border border-emerald-500/40 px-2 py-1 text-xs text-emerald-300 hover:text-emerald-200"
+                >
+                  Max ({maxAffordable})
+                </button>
+              )}
               {type === 'SELL' && availableShares > 0 && (
                 <button
                   type="button"
