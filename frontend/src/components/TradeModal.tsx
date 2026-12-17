@@ -43,8 +43,10 @@ export function TradeModal({
   let validationError: string | null = null;
   if (quantity.trim() !== '' && (!Number.isFinite(quantityNumber) || quantityNumber <= 0)) {
     validationError = 'Enter a positive number of shares.';
+  } else if (type === 'SELL' && availableShares <= 0) {
+    validationError = `You do not own any ${stock.symbol} shares.`;
   } else if (type === 'SELL' && quantityNumber > availableShares) {
-    validationError = `You only own ${formatShares(availableShares)} shares.`;
+    validationError = `You own only ${formatShares(availableShares)} ${stock.symbol} shares — you cannot sell more.`;
   } else if (type === 'BUY' && estimatedTotal > cash) {
     validationError = 'Not enough cash for this purchase.';
   }
@@ -135,6 +137,7 @@ export function TradeModal({
               ref={inputRef}
               type="number"
               min="0"
+              max={type === 'SELL' ? availableShares : undefined}
               step="any"
               inputMode="decimal"
               value={quantity}
@@ -153,6 +156,15 @@ export function TradeModal({
                   {amount}
                 </button>
               ))}
+              {type === 'SELL' && availableShares > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setQuantity(String(availableShares))}
+                  className="rounded-md border border-red-500/40 px-2 py-1 text-xs text-red-300 hover:text-red-200"
+                >
+                  Sell all ({formatShares(availableShares)})
+                </button>
+              )}
             </div>
           </div>
 
