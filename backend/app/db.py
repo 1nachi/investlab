@@ -145,8 +145,14 @@ def _apply_trade(state: dict[str, Any], trade_type: str, symbol: str, shares: fl
             )
             holding["shares"] = new_shares
     else:
-        if index is None or holdings[index]["shares"] + 1e-9 < shares:
-            raise ValueError("insufficient shares")
+        # Sell quantity check (AB#142): never sell more than the user owns.
+        owned = holdings[index]["shares"] if index is not None else 0.0
+        if owned <= 0:
+            raise ValueError(f"insufficient shares: you do not own any {symbol}")
+        if owned + 1e-9 < shares:
+            raise ValueError(
+                f"insufficient shares: you own {owned:g} {symbol} but tried to sell {shares:g}"
+            )
         holdings[index]["shares"] = round(holdings[index]["shares"] - shares, 4)
         state["cash"] = round(state["cash"] + total, 2)
         if holdings[index]["shares"] <= 0:
