@@ -7,6 +7,7 @@ interface PortfolioSummaryProps {
 
 export function PortfolioSummary({ portfolio }: PortfolioSummaryProps) {
   const positiveReturn = portfolio.totalReturn >= 0;
+  const positiveUnrealized = portfolio.unrealizedPl >= 0;
   const recentTrades = [...portfolio.trades]
     .sort((a, b) => new Date(b.executedAt).getTime() - new Date(a.executedAt).getTime())
     .slice(0, 8);
@@ -21,6 +22,12 @@ export function PortfolioSummary({ portfolio }: PortfolioSummaryProps) {
       tone: positiveReturn ? 'positive' : 'negative',
     },
     {
+      label: 'Unrealised P/L',
+      value: signedMoney(portfolio.unrealizedPl),
+      hint: `${percent(portfolio.unrealizedPlPercent)} on ${money(portfolio.costBasis)} invested`,
+      tone: positiveUnrealized ? 'positive' : 'negative',
+    },
+    {
       label: 'Holdings',
       value: String(portfolio.holdings.length),
       hint: `Started with ${money(portfolio.startingCash)}`,
@@ -29,7 +36,7 @@ export function PortfolioSummary({ portfolio }: PortfolioSummaryProps) {
 
   return (
     <section className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {stats.map((stat) => (
           <article
             key={stat.label}
@@ -106,6 +113,24 @@ export function PortfolioSummary({ portfolio }: PortfolioSummaryProps) {
                 );
               })}
             </tbody>
+            {portfolio.holdings.length > 0 && (
+              <tfoot>
+                <tr className="border-t border-slate-700 text-sm font-semibold">
+                  <td className="px-6 py-4" colSpan={4}>
+                    Total holdings
+                  </td>
+                  <td className="px-4 py-4 text-right">{money(portfolio.investedValue)}</td>
+                  <td
+                    className={`px-6 py-4 text-right ${
+                      positiveUnrealized ? 'text-emerald-400' : 'text-red-400'
+                    }`}
+                  >
+                    <p>{signedMoney(portfolio.unrealizedPl)}</p>
+                    <p className="text-xs">{percent(portfolio.unrealizedPlPercent)}</p>
+                  </td>
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
 
