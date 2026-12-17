@@ -27,6 +27,7 @@ export interface Trade {
   shares: number;
   price: number;
   total: number;
+  realizedPl?: number | null;
   executedAt: string;
 }
 
