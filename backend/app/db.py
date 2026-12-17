@@ -240,6 +240,11 @@ class MemoryRepository:
         holding = next((h for h in self._state["holdings"] if h["symbol"] == symbol), None)
         return float(holding["shares"]) if holding else 0.0
 
+    def find_trade_by_order_id(self, user_id: str, client_order_id: str) -> dict[str, Any] | None:
+        return next(
+            (t for t in self._state["trades"] if t.get("clientOrderId") == client_order_id), None
+        )
+
     def execute_trade(self, user_id: str, trade_type: str, symbol: str, shares: float) -> dict[str, Any]:
         trade = _apply_trade(self._state, trade_type, symbol, shares)
         return {"trade": trade, "portfolio": _portfolio_view(self._state)}
@@ -291,6 +296,7 @@ class SupabaseRepository:
             "realizedPl": (
                 float(row["realized_pl"]) if row.get("realized_pl") is not None else None
             ),
+            "clientOrderId": row.get("client_order_id"),
             "executedAt": row["executed_at"],
         }
 
@@ -364,6 +370,19 @@ class SupabaseRepository:
             params={"select": "shares", "user_id": f"eq.{user_id}", "symbol": f"eq.{symbol}"},
         )
         return float(rows[0]["shares"]) if rows else 0.0
+
+    def find_trade_by_order_id(self, user_id: str, client_order_id: str) -> dict[str, Any] | None:
+        rows = self._request(
+            "GET",
+            "/trades",
+            params={
+                "select": "*",
+                "user_id": f"eq.{user_id}",
+                "client_order_id": f"eq.{client_order_id}",
+                "limit": 1,
+            },
+        )
+        return self._trade_from_row(rows[0]) if rows else None
 
     def execute_trade(
         self, user_id: str, trade_type: str, symbol: str, shares: float
