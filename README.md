@@ -172,7 +172,20 @@ At the end of each sprint the team tags a release on `main` (for example `v0.2-s
 
 ## Tests
 
-System / integration tests (Stage 5) will be added in this repository. This section will document how to run all tests through Docker Compose.
+### Backend unit tests (pytest)
+
+```bash
+docker compose run --rm backend sh -c "pip install -q -r requirements-dev.txt && pytest -q"
+```
+
+### System / integration tests (Playwright, Stage 5)
+
+The `e2e/` folder holds one file per test case (TC01-TC10, linked to Azure Test Cases #532-#541) and `run_all_tests.py`, which runs them all.
+
+1. Start the app: `docker compose up -d --build`
+2. Run all 10 tests: `docker compose --profile test run --rm e2e`
+
+Without Docker: `pip install playwright requests`, `playwright install chromium`, then `python e2e/run_all_tests.py` while the app runs on <http://localhost:5173>.
 
 ## Verification checklist
 
