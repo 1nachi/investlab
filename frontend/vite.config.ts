@@ -9,6 +9,8 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173,
+    // Allow the e2e test container to open the app as http://frontend:5173.
+    allowedHosts: ['frontend', 'localhost'],
     proxy: {
       '/api': {
         target: apiTarget,
