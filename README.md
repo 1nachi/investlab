@@ -79,6 +79,7 @@ Gemini AI coach feedback is used when `GEMINI_API_KEY` is set; without a key, or
 - 100,000 starting budget and "Start over"
 - Reliable (idempotent) trade execution
 - AI coach feedback after each trade, with a safe fallback
+- "Ask the AI coach" concept Q&A chat (added after Sprint 3, US #470)
 
 ## API
 
@@ -96,6 +97,7 @@ Gemini AI coach feedback is used when `GEMINI_API_KEY` is set; without a key, or
 | GET | `/api/balance/starting` | Starting budget amount | Nachman |
 | POST | `/api/balance/reset` | Start over with 100,000 and no holdings/trades | Nachman |
 | GET | `/api/coach/feedback` | AI coach feedback on the latest trade, with fallback | Avinoam |
+| POST | `/api/coach/ask` | AI coach concept Q&A chat, with fallback | Akiva |
 | UI | initial screen | Market table, portfolio summary, trade modal, price chart, coach feedback, Start over | Nachman / Akiva / Avinoam |
 
 ### POST /api/trades
@@ -116,6 +118,7 @@ An optional `clientOrderId` (8–64 letters, digits or dashes) makes the request
 
 - `GET /api/stocks/{symbol}/history` returns `simulated: true`, daily closes ending at the current price, plus `low`, `high` and `changePercent`. Periods: `1w`, `1m`, `1y`.
 - `GET /api/coach/feedback` uses Gemini when `GEMINI_API_KEY` is configured; otherwise it returns `available: false` with a rule-based `tip`. A missing key or AI failure never blocks a trade.
+- `POST /api/coach/ask` takes `{ "question": "What is a P/E ratio?" }` (up to 300 characters) and answers investing-concept questions with Gemini, with no-advice and on-topic rules. Without a key, or if the AI fails, it returns `available: false` and, for common concepts, a built-in glossary `tip`. An empty question returns `400`.
 - `POST /api/balance/reset` clears holdings and trades and restores cash to the 100,000 starting budget. The UI asks for confirmation before calling it.
 
 ## Team and roles
