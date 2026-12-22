@@ -2,11 +2,12 @@
 
 InvestLab is a web application that lets beginners practise investing with virtual money. It is an educational simulation only: **no real money is used, no real trades are executed, and nothing here is investment advice.**
 
-This repository contains the InvestLab system: a React frontend, a Python FastAPI backend, a shared Supabase database, and Docker Compose to run everything together. Stage 3 (infrastructure) is complete; development now continues in sprints (Stage 4), followed by system/integration testing (Stage 5).
+This repository contains the InvestLab system: a React frontend, a Python FastAPI backend, a shared Supabase database, and Docker Compose to run everything together. All project stages are complete: infrastructure (Stage 3), three development sprints with releases `v0.1-sprint1`, `v0.2-sprint2` and `v1.0-sprint3` (Stage 4), and system/integration testing with 10 automated Playwright tests (Stage 5).
 
 ## Links
 
-- Azure DevOps wiki (sprint planning, daily scrum, reviews, retrospectives): <https://dev.azure.com/nbensous/YYY-InvestLab/_wiki/wikis/YYY-InvestLab.wiki/>
+- Azure DevOps wiki (sprint planning, daily scrum, reviews, retrospectives, test summary, user guide): <https://dev.azure.com/nbensous/YYY-InvestLab/_wiki/wikis/YYY-InvestLab.wiki/>
+- User guide: wiki page **מדריך למשתמש** (written guide with screenshots)
 - Azure Boards backlog (Epic → Feature → User Story → Task): <https://dev.azure.com/nbensous/YYY-InvestLab/_backlogs/>
 
 ## Tech stack
@@ -17,13 +18,14 @@ This repository contains the InvestLab system: a React frontend, a Python FastAP
 | Backend | Python, FastAPI, uvicorn |
 | Database | Supabase (Postgres), accessed server-side only |
 | Local runtime | Docker Compose |
+| Tests | pytest (backend), Playwright (system/integration) |
 
-Gemini AI coach feedback is used when `GEMINI_API_KEY` is set; without a key, or if the call fails, the app shows a rule-based fallback so a trade is never blocked. Finnhub market data is deferred: stock history is deterministic and clearly labelled as simulated. Stage 3 used seeded stock data so the team can verify the full path **frontend → backend → database** first.
+Gemini AI coach feedback is used when `GEMINI_API_KEY` is set; without a key, or if the call fails, the app shows a rule-based fallback so a trade is never blocked. Finnhub market data is deferred: stock history is deterministic and clearly labelled as simulated.
 
 ## Prerequisites
 
 - Docker Engine / Docker Desktop
-- Git and GitHub CLI (`gh`)
+- Git (GitHub CLI `gh` is optional)
 - A Supabase project shared by the team (free tier is enough)
 
 ## Setup for a new team member
@@ -31,7 +33,7 @@ Gemini AI coach feedback is used when `GEMINI_API_KEY` is set; without a key, or
 1. Clone the repository:
 
    ```bash
-   gh repo clone 1nachi/investlab
+   git clone https://github.com/1nachi/investlab.git
    cd investlab
    ```
 
@@ -40,6 +42,8 @@ Gemini AI coach feedback is used when `GEMINI_API_KEY` is set; without a key, or
    ```bash
    cp .env.example .env
    ```
+
+   On Windows (cmd): `copy .env.example .env`
 
 3. Create the database schema in Supabase:
 
@@ -66,6 +70,15 @@ Gemini AI coach feedback is used when `GEMINI_API_KEY` is set; without a key, or
 5. Open the app at <http://localhost:5173>. The API is available at <http://localhost:8000/api/health>.
 
 6. Stop the stack with `docker compose down`.
+
+## Features (delivered in Sprints 1–3)
+
+- Stock search, stock details and a simulated price chart (1w / 1m / 1y)
+- Cash balance, portfolio value, profit/loss and allocation
+- Buy and sell with validation (no overspending, no selling more than owned) and realised P/L
+- 100,000 starting budget and "Start over"
+- Reliable (idempotent) trade execution
+- AI coach feedback after each trade, with a safe fallback
 
 ## API
 
@@ -107,8 +120,9 @@ An optional `clientOrderId` (8–64 letters, digits or dashes) makes the request
 
 ## Team and roles
 
-- Product Owner: **Nachman Bensoussan** — sprint planning and sprint review documentation in the Azure DevOps wiki.
+- Product Owner and team lead: **Nachman Bensoussan** — sprint planning and sprint review documentation in the Azure DevOps wiki.
 - Scrum Master: **Akiva Kochav** — daily scrum and sprint retrospective documentation in the Azure DevOps wiki.
+- Developers: **Avinoam Muller**, **Yehouda Lejdstrom**.
 - All members: document work, break it into tasks, estimate effort.
 
 Stage 3 task branches (completed and merged through PRs #1–#4; kept here for history):
@@ -117,7 +131,7 @@ Stage 3 task branches (completed and merged through PRs #1–#4; kept here for h
 |---|---|
 | `nachman/initial-screen` | Build the initial screen and wire it to the API |
 | `akiva/get-stocks` | Implement `GET /api/stocks` |
-| `yehouda/post-trades` | Originally assigned `POST /api/trades`; superseded by `nachman/post-trades` while Yehouda is unavailable |
+| `yehouda/post-trades` | Originally assigned `POST /api/trades`; superseded by `nachman/post-trades` while Yehouda was unavailable |
 | `avinoam/portfolio-schema` | Implement `GET /api/portfolio`; own schema and seed data |
 | `nachman/post-trades` | Implement `POST /api/trades` (temporary cover for Yehouda) |
 
@@ -141,8 +155,8 @@ The Azure DevOps project is connected to this repository through the Azure Board
    git commit -m "feat: add login form validation AB#123"
    ```
 
-4. **Every pull request title or description includes `Fixes AB#<task-id>`.** When the PR is merged, the task moves to Done automatically.
-5. Task state in Azure: set the task (and its user story) to **Active** when you start, fill in the actual hours when you finish, and set the task to **Closed**. When all tasks of a user story are closed, set the story to **Resolved**.
+4. **Every pull request title or description includes `Fixes AB#<task-id>`.** When the PR is merged, the task moves to Done (Closed) automatically.
+5. Task state in Azure: set the task (and its user story) to **Active** when you start, fill in the actual hours when you finish, and set the task to **Closed**. When all tasks of a user story are closed, set the story to **Resolved**, and to **Closed** after its tests pass.
 
 ## Branch and pull-request policy
 
@@ -168,7 +182,7 @@ git push -u origin feature/123-login-page
 gh pr create --title "Add login form" --body "Fixes AB#123"
 ```
 
-At the end of each sprint the team tags a release on `main` (for example `v0.2-sprint2` and `v0.3-sprint3`).
+At the end of each sprint the team tags a release on `main` (releases: `v0.1-sprint1`, `v0.2-sprint2`, `v1.0-sprint3`).
 
 ## Tests
 
@@ -180,7 +194,7 @@ docker compose run --rm backend sh -c "pip install -q -r requirements-dev.txt &&
 
 ### System / integration tests (Playwright, Stage 5)
 
-The `e2e/` folder holds one file per test case (TC01-TC10, linked to Azure Test Cases #532-#541) and `run_all_tests.py`, which runs them all.
+The `e2e/` folder holds one file per test case (TC01-TC10, linked to Azure Test Cases #532-#541) and `run_all_tests.py`, which runs them all. The latest documented run is on the wiki page **סיכום בדיקות**.
 
 1. Start the app: `docker compose up -d --build`
 2. Run all 10 tests: `docker compose --profile test run --rm e2e`
@@ -191,6 +205,7 @@ Without Docker: `pip install playwright requests`, `playwright install chromium`
 
 - `docker compose up --build` starts both containers without errors.
 - `GET http://localhost:8000/api/health` returns `status: ok` and reports the DB mode.
-- The screen at <http://localhost:5173> loads and displays the API status.
-- Each member's branch implements one DB-backed request and is merged through an approved PR.
+- The screen at <http://localhost:5173> loads, shows the market table and portfolio, and a buy/sell updates cash and holdings.
+- Backend unit tests pass (`pytest -q`).
+- All 10 Playwright tests pass (`docker compose --profile test run --rm e2e`).
 - Each new commit and PR is linked to its Azure Boards task (`AB#<task-id>`), and the link appears on the task card.
