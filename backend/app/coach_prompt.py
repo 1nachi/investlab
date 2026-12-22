@@ -22,3 +22,17 @@ def build_feedback_prompt(trade: dict[str, Any], portfolio: dict[str, Any]) -> s
     if trade.get("realizedPl") is not None:
         lines.insert(3, f"The sale realised a profit/loss of ${trade['realizedPl']:,.2f}.")
     return "\n".join(lines)
+
+
+def build_question_prompt(question: str) -> str:
+    """Prompt for the concept Q&A chat (AB#470): short, simple, on-topic answers."""
+    return "\n".join(
+        [
+            "You are a friendly investing coach in an educational stock market simulator for beginners.",
+            "The money is virtual. Never give real financial advice and never tell the user to buy or sell a specific stock.",
+            "Answer only questions about investing and financial concepts. If the question is about anything else, "
+            "politely say that you can only help with investing concepts.",
+            "Answer in at most 4 short sentences, in simple language, with one small example if it helps.",
+            f"Question: {question}",
+        ]
+    )
