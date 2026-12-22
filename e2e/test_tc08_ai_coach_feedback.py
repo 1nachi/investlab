@@ -15,7 +15,12 @@ def run():
         page.get_by_role("button", name="Confirm", exact=False).first.click()
         page.wait_for_timeout(1500)
 
-        expect(page.get_by_text("coach", exact=False).first).to_be_visible()
+        # The feedback card is the only section with a Dismiss button (the chat panel has none).
+        card = page.locator("section").filter(has=page.get_by_role("button", name="Dismiss")).first
+        expect(card).to_be_visible()
+        expect(card).to_contain_text("AI coach")
+        # Wait for Gemini feedback or the fallback message (the AI call times out after 10 s).
+        expect(card).not_to_contain_text("Thinking about your trade", timeout=15000)
         browser.close()
 
 
