@@ -1,11 +1,16 @@
-"""GET /api/coach/feedback - AI coach feedback on the latest trade (owned by Avinoam)."""
+"""AI coach endpoints (owned by Avinoam).
+
+GET  /api/coach/feedback - feedback on the latest trade.
+POST /api/coach/ask      - concept Q&A chat (AB#470).
+"""
 
 import httpx
 from fastapi import APIRouter, HTTPException
 
-from ..coach import get_trade_feedback
+from ..coach import answer_question, get_trade_feedback
 from ..config import settings
 from ..db import get_repository
+from ..schemas import CoachQuestion
 
 router = APIRouter()
 
@@ -27,3 +32,12 @@ def latest_trade_feedback() -> dict:
     if not portfolio["trades"]:
         raise HTTPException(status_code=404, detail="there are no trades yet")
     return get_trade_feedback(portfolio["trades"][0], portfolio)
+
+
+@router.post("/coach/ask")
+def ask_coach(body: CoachQuestion) -> dict:
+    """Answer a question about an investing concept; falls back when the AI is unavailable."""
+    question = body.question.strip()
+    if not question:
+        raise HTTPException(status_code=400, detail="question must not be empty")
+    return answer_question(question)

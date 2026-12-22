@@ -83,6 +83,22 @@ export function getCoachFeedback(): Promise<CoachFeedback> {
   return request<CoachFeedback>('/api/coach/feedback');
 }
 
+export interface CoachAnswer {
+  available: boolean;
+  source: 'gemini' | 'fallback';
+  answer: string;
+  tip?: string;
+}
+
+// Concept Q&A chat (AB#470)
+export function askCoach(question: string): Promise<CoachAnswer> {
+  return request<CoachAnswer>('/api/coach/ask', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question }),
+  });
+}
+
 export function postTrade(trade: TradeRequest): Promise<{ trade: Trade; portfolio: Portfolio }> {
   return request<{ trade: Trade; portfolio: Portfolio }>('/api/trades', {
     method: 'POST',

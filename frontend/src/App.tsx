@@ -8,6 +8,7 @@ import {
   type Balance,
   type CoachFeedback as Feedback,
 } from './api';
+import { AskCoach } from './components/AskCoach';
 import { CoachFeedback } from './components/CoachFeedback';
 import { MarketOverview } from './components/MarketOverview';
 import { Navbar } from './components/Navbar';
@@ -168,6 +169,8 @@ export default function App() {
               ownedBySymbol={ownedBySymbol}
               onTrade={(type, symbol) => setIntent({ type, symbol })}
             />
+
+            <AskCoach />
           </>
         )}
 

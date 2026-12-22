@@ -10,7 +10,7 @@ from typing import Any
 
 import httpx
 
-from .coach_prompt import build_feedback_prompt
+from .coach_prompt import build_feedback_prompt, build_question_prompt
 
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 TIMEOUT_SECONDS = 10.0
@@ -59,3 +59,39 @@ def get_trade_feedback(trade: dict[str, Any], portfolio: dict[str, Any]) -> dict
             "tip": _rule_based_tip(trade, portfolio),
             "tradeId": trade["id"],
         }
+
+
+# --- Concept Q&A chat (AB#470) ---------------------------------------------------
+
+QUESTION_UNAVAILABLE = "The AI coach can't answer right now. Please try again later."
+
+# A few beginner concepts, so the chat still teaches something without the AI.
+GLOSSARY = {
+    "p/e": "P/E (price-to-earnings) ratio compares a share price with the company's yearly profit per share. "
+    "A P/E of 20 means investors pay $20 for every $1 of yearly profit.",
+    "diversif": "Diversification means spreading your money over several stocks or sectors, "
+    "so one bad investment hurts less.",
+    "dividend": "A dividend is a part of a company's profit that it pays to its shareholders, usually every quarter.",
+    "etf": "An ETF is a fund that holds many stocks and trades like a single stock, "
+    "for example an ETF that follows the S&P 500.",
+    "market cap": "Market cap is the total value of a company's shares: share price times the number of shares.",
+    "profit": "Unrealised profit/loss is the change in value of shares you still hold; "
+    "realised profit/loss is locked in when you sell.",
+}
+
+
+def _glossary_answer(question: str) -> str | None:
+    text = question.lower()
+    return next((answer for key, answer in GLOSSARY.items() if key in text), None)
+
+
+def answer_question(question: str) -> dict[str, Any]:
+    """Answer a concept question with Gemini, or fall back to the built-in glossary."""
+    try:
+        return {"available": True, "source": "gemini", "answer": _ask_gemini(build_question_prompt(question))}
+    except Exception:  # noqa: BLE001 - an AI problem must never break the page
+        result: dict[str, Any] = {"available": False, "source": "fallback", "answer": QUESTION_UNAVAILABLE}
+        tip = _glossary_answer(question)
+        if tip:
+            result["tip"] = tip
+        return result
